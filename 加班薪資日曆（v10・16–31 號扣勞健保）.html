@@ -1,0 +1,2405 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>加班薪資日曆 v10（16–31 號扣勞健保）</title>
+  <style>
+    /* Design tokens & mobile-first dark theme */
+    :root {
+      --bg: #0B0D12;
+      --card: #141822;
+      --elevated: #1B2130;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #F3F5FA;
+      --muted: #9AA3B8;
+      --accent: #7C5CFF;
+      --accent-2: #A78BFA;
+      --accent-soft: rgba(124, 92, 255, 0.16);
+      --ok: #34D399;
+      --ok-soft: rgba(52, 211, 153, 0.15);
+      --warn: #FBBF24;
+      --danger: #F87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --meal: #38BDF8;
+      --meal-soft: rgba(56, 189, 248, 0.16);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 9px;
+      --tap: 44px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    #errorBanner {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 9999;
+      background: #451018;
+      color: #FECACA;
+      border-bottom: 1px solid rgba(248, 113, 113, 0.45);
+      padding: 8px 14px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding: 12px 12px calc(28px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 200px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .brand p {
+      margin: 1px 0 0;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      min-height: 34px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .seg button.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      min-height: var(--tap);
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      border-color: transparent;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: rgba(248, 113, 113, 0.35);
+      color: var(--danger);
+    }
+
+    .btn-ghost {
+      background: transparent;
+    }
+
+    .btn-meal {
+      background: var(--meal-soft);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--meal);
+    }
+
+    .btn-base-on {
+      background: var(--ok-soft);
+      border-color: rgba(52, 211, 153, 0.55);
+      color: var(--ok);
+    }
+
+    .month-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .month-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .month-label {
+      font-size: 16px;
+      font-weight: 800;
+      padding: 0 6px;
+      white-space: nowrap;
+    }
+
+    /* Dual pay-cycle cards */
+    .pay-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .pay-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pay-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+
+    .pay-card.second::before {
+      background: linear-gradient(90deg, var(--meal), var(--ok));
+    }
+
+    .pay-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .pay-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .pay-amount {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+
+    .pay-sub {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .pay-sub .meal-txt {
+      color: var(--meal);
+      font-weight: 700;
+    }
+
+    .pay-sub .base-txt {
+      color: var(--ok);
+      font-weight: 700;
+    }
+
+    .pay-sub .ded-txt {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    /* Summary bar */
+    .summary-strip {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .summary-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mode-badge {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-2);
+      border: 1px solid rgba(167, 139, 250, 0.35);
+    }
+
+    .mode-badge.with-base {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+
+    .summary-metrics {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .summary-metrics strong {
+      color: var(--text);
+      font-weight: 800;
+    }
+
+    .summary-metrics .meal-strong { color: var(--meal); }
+    .summary-metrics .base-strong { color: var(--ok); }
+    .summary-metrics .ded-strong { color: var(--danger); }
+
+    .summary-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .inline-confirm {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--danger);
+    }
+
+    /* Calendar */
+    .calendar-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cal-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cal-note {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      padding-bottom: 4px;
+    }
+
+    .weekdays .sun { color: var(--danger); }
+    .weekdays .sat { color: var(--accent-2); }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .day-cell {
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      border-radius: 11px;
+      min-height: 78px;
+      padding: 5px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: stretch;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .day-cell:hover { border-color: var(--accent-2); }
+    .day-cell.empty { background: transparent; border-color: transparent; cursor: default; pointer-events: none; }
+    .day-cell.today { border-color: var(--accent); box-shadow: inset 0 0 0 1px rgba(124, 92, 255, 0.45); }
+    .day-cell.holiday { background: rgba(251, 191, 36, 0.09); border-color: rgba(251, 191, 36, 0.34); }
+    .day-cell.sunday-off { background: rgba(248, 113, 113, 0.06); }
+    .day-cell.has-entry { background: rgba(124, 92, 255, 0.16); border-color: rgba(167, 139, 250, 0.55); }
+    .day-cell.weekday-meal-only { background: rgba(56, 189, 248, 0.08); border-color: rgba(56, 189, 248, 0.32); }
+
+    .day-top { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
+    .day-num { font-size: 13px; font-weight: 800; }
+    .day-num.sun { color: var(--danger); }
+    .day-num.sat { color: var(--accent-2); }
+    .cycle-dot { font-size: 9.5px; font-weight: 800; padding: 1px 4px; border-radius: 5px; background: rgba(255, 255, 255, 0.07); color: var(--muted); }
+    .day-holiday { font-size: 9.5px; line-height: 1.15; color: var(--warn); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .day-pay { font-size: 10.5px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .day-sub { font-size: 9.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .day-meal-only { font-size: 10px; font-weight: 800; color: var(--meal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meal-badge { display: inline-block; font-size: 9px; font-weight: 800; color: var(--meal); background: var(--meal-soft); border-radius: 4px; padding: 0 3px; margin-left: 2px; }
+
+    /* Ledger */
+    .ledger-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ledger-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .ledger-head h2 { margin: 0; font-size: 15px; font-weight: 800; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { border: 1px solid var(--border); background: var(--elevated); color: var(--muted); font-size: 12px; font-weight: 700; padding: 6px 11px; min-height: 36px; border-radius: 999px; cursor: pointer; }
+    .chip.active { background: var(--accent-soft); border-color: var(--accent); color: #fff; }
+    .ledger-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .ledger-list { display: flex; flex-direction: column; gap: 7px; }
+    .ledger-item { background: var(--elevated); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
+    .ledger-item:hover { border-color: var(--accent-2); }
+    .item-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .item-date { font-size: 13.5px; font-weight: 800; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .item-type { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-2); }
+    .item-meal-tag { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--meal-soft); color: var(--meal); }
+    .item-note { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-right { text-align: right; flex-shrink: 0; }
+    .item-amount { font-size: 15px; font-weight: 900; color: #fff; }
+    .item-hours { font-size: 11px; color: var(--muted); }
+    .empty-state { text-align: center; padding: 24px 12px; color: var(--muted); font-size: 13px; border: 1px dashed var(--border); border-radius: var(--radius-md); }
+
+    /* Overlay & sheets */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 10, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    @media (min-width: 640px) {
+      .overlay { align-items: center; padding: 16px; }
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 620px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px 22px 0 0;
+      padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .sheet { border-radius: 20px; padding: 18px; }
+    }
+
+    .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .sheet-title { margin: 0; font-size: 17px; font-weight: 800; }
+    .sheet-sub { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+    .input, .select { width: 100%; min-height: var(--tap); border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--elevated); color: var(--text); font-size: 15px; font-weight: 700; padding: 0 12px; }
+    .type-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .type-btn { border: 1px solid var(--border); background: var(--elevated); color: var(--text); border-radius: var(--radius-sm); padding: 9px 10px; min-height: var(--tap); font-size: 12.5px; font-weight: 700; text-align: left; cursor: pointer; }
+    .type-btn.active { border-color: var(--accent); background: var(--accent-soft); color: #fff; }
+    .type-btn.full { grid-column: 1 / -1; }
+    .quick-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+    .quick-btn { border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: var(--radius-sm); min-height: 38px; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+    .panel-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 11px 12px; display: flex; flex-direction: column; gap: 9px; }
+    .panel-box.meal { border-color: rgba(56, 189, 248, 0.28); }
+    .panel-box.base { border-color: rgba(52, 211, 153, 0.35); }
+    .panel-box.ins { border-color: rgba(248, 113, 113, 0.35); }
+    .panel-title { font-size: 12.5px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; }
+    .check-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; cursor: pointer; font-size: 13px; font-weight: 700; }
+    .check-left { display: flex; align-items: center; gap: 8px; }
+    .check-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--meal); cursor: pointer; }
+    .check-amt { color: var(--meal); font-size: 12.5px; font-weight: 800; }
+    .preview-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .preview-total { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .preview-total strong { font-size: 21px; font-weight: 900; color: var(--ok); }
+    .preview-split { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+    .preview-split .meal-txt { color: var(--meal); font-weight: 700; }
+    .preview-split .base-txt { color: var(--ok); font-weight: 700; }
+    .preview-lines { margin: 0; padding-left: 18px; font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+    .sheet-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+    .sheet-actions .btn-primary { flex: 1; }
+    .row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .settings-danger-box { background: var(--bg); border: 1px solid rgba(248, 113, 113, 0.28); border-radius: var(--radius-md); padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #1E2436; color: #fff; border: 1px solid var(--border-strong); border-radius: 999px; padding: 9px 16px; font-size: 13px; font-weight: 700; z-index: 2000; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); }
+  </style>
+</head>
+<body>
+  <div id="errorBanner" class="hidden">
+    <span id="errorText">發生未預期的錯誤</span>
+    <button id="btnDismissError" type="button" class="btn btn-ghost" style="min-height:28px;padding:0 8px;font-size:11px;">關閉</button>
+  </div>
+
+  <div class="app">
+    <header class="header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon">薪</div>
+          <div>
+            <h1>加班薪資日曆</h1>
+            <p id="hdrSubtitle">月薪制 · $150/hr · 純加班費+餐費（不含本薪）</p>
+          </div>
+        </div>
+        <div class="header-controls">
+          <div class="seg" role="group" aria-label="薪資基準">
+            <button type="button" data-basis="monthly">月薪</button>
+            <button type="button" data-basis="daily">日薪</button>
+          </div>
+          <button id="btnToggleBaseHeader" type="button" class="btn" aria-pressed="false">含本薪：關</button>
+          <button id="btnOpenSettings" type="button" class="btn">設定</button>
+        </div>
+      </div>
+
+      <div class="month-bar">
+        <div class="month-nav">
+          <button id="btnPrevMonth" type="button" class="btn" aria-label="上個月">&lt;</button>
+          <span id="monthLabel" class="month-label tabular">2026年12月</span>
+          <button id="btnNextMonth" type="button" class="btn" aria-label="下個月">&gt;</button>
+        </div>
+        <button id="btnToday" type="button" class="btn">今天</button>
+      </div>
+    </header>
+
+    <section class="pay-grid" aria-label="雙結算週期總覽">
+      <article class="pay-card">
+        <div class="pay-tag">
+          <span>1–15 號合計</span>
+          <span id="pay20DateLabel" class="tabular">12/20</span>
+        </div>
+        <div class="pay-title">當月 20 號領（實領）</div>
+        <div id="pay20Amount" class="pay-amount tabular">$0</div>
+        <div class="pay-sub tabular">
+          <span id="pay20Split">加班 $0 · 餐費 $0</span>
+          <span id="pay20BaseRow" class="base-txt hidden">本薪 $0</span>
+          <span id="pay20DedRow" class="ded-txt">扣勞健保 $0 · 應發 $0</span>
+          <span id="pay20Meta">0 筆 · 0h</span>
+        </div>
+      </article>
+
+      <article class="pay-card second">
+        <div class="pay-tag">
+          <span>16 號–月底合計</span>
+          <span id="pay5DateLabel" class="tabular">1/5</span>
+        </div>
+        <div class="pay-title">次月 5 號領（實領）</div>
+        <div id="pay5Amount" class="pay-amount tabular">$0</div>
+        <div class="pay-sub tabular">
+          <span id="pay5Split">加班 $0 · 餐費 $0</span>
+          <span id="pay5BaseRow" class="base-txt hidden">本薪 $0</span>
+          <span id="pay5DedRow" class="ded-txt">扣勞健保 $0 · 應發 $0</span>
+          <span id="pay5Meta">0 筆 · 0h</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="summary-strip" aria-label="本月總計">
+      <div class="summary-top">
+        <span id="modeBadge" class="mode-badge">純加班費+餐費（不含本薪）</span>
+        <div class="summary-metrics tabular">
+          <span>時薪 <strong id="stripHourly">$150/hr</strong></span>
+          <span>加班 <strong id="stripOvertime">$0</strong></span>
+          <span>餐費 <strong id="stripMeal" class="meal-strong">$0</strong></span>
+          <span id="stripBaseWrap" class="hidden">本薪 <strong id="stripBase" class="base-strong">$0</strong></span>
+          <span>應發 <strong id="stripGross">$0</strong></span>
+          <span>扣款 <strong id="stripDeduction" class="ded-strong">$0</strong></span>
+          <span>實領 <strong id="stripNet">$0</strong></span>
+        </div>
+      </div>
+      <div class="summary-bottom">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="btnCopySummary" type="button" class="btn" style="min-height:36px;padding:0 11px;font-size:12px;">複製摘要</button>
+          <button id="btnExportCsv" type="button" class="btn" style="min-height:36px;padding:0 11px;font-size:12px;">匯出 CSV</button>
+        </div>
+        <div id="clearArea">
+          <button id="btnClearReqMain" type="button" class="btn btn-danger" style="min-height:36px;padding:0 10px;font-size:12px;">清除全部資料</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="calendar-box" aria-label="加班日曆">
+      <div class="cal-toolbar">
+        <span id="calMealModeNote" class="cal-note">餐費模式：平日與加班皆計入</span>
+        <button id="btnToggleWeekdayMeal" type="button" class="btn btn-meal" style="min-height:34px;padding:0 11px;font-size:12px;">
+          平日餐費：開啟
+        </button>
+      </div>
+      <div class="weekdays">
+        <div class="sun">日</div>
+        <div>一</div>
+        <div>二</div>
+        <div>三</div>
+        <div>四</div>
+        <div>五</div>
+        <div class="sat">六</div>
+      </div>
+      <div id="calendarGrid" class="cal-grid"></div>
+    </section>
+
+    <section class="ledger-box" aria-label="加班明細">
+      <div class="ledger-head">
+        <h2>本月明細</h2>
+        <div class="chips" id="filterChips">
+          <button type="button" class="chip active" data-filter="all">全部</button>
+          <button type="button" class="chip" data-filter="pay20">20號期</button>
+          <button type="button" class="chip" data-filter="pay5">5號期</button>
+        </div>
+      </div>
+      <div class="ledger-actions">
+        <button id="btnResetSample" type="button" class="btn btn-ghost" style="min-height:38px;font-size:12.5px;">重設範例資料</button>
+      </div>
+      <div id="ledgerList" class="ledger-list"></div>
+    </section>
+  </div>
+
+  <!-- Entry editor bottom sheet -->
+  <div id="entryOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="entryTitle">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div>
+          <h3 id="entryTitle" class="sheet-title">2026-12-25</h3>
+          <p id="entrySub" class="sheet-sub">自動判定 · 薪資基準</p>
+        </div>
+        <button id="btnCloseEntry" type="button" class="btn btn-ghost" style="min-height:36px;padding:0 10px;">關閉</button>
+      </div>
+
+      <div class="field">
+        <label>加班類型（純加班費・不含本薪）</label>
+        <div id="typeGrid" class="type-grid">
+          <button type="button" class="type-btn" data-type="weekday">平日 (1–2h×4/3, 3–4h×5/3)</button>
+          <button type="button" class="type-btn" data-type="rest_day">休息日 (1–2h×4/3, 3–8h×5/3, 9–12h×8/3)</button>
+          <button type="button" class="type-btn" data-type="holiday">國定假日 (&le;8h×1, 9–10h×4/3, 11–12h×5/3)</button>
+          <button type="button" class="type-btn" data-type="off_day">例假 (&le;8h×1, &gt;8h×2)</button>
+          <button type="button" class="type-btn full" data-type="custom">自訂倍率（時數 × 倍率）</button>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="entryHours">加班時數</label>
+          <input id="entryHours" class="input tabular" type="number" min="0" max="24" step="0.5" value="0" />
+        </div>
+        <div id="customField" class="field hidden">
+          <label for="entryCustomRate">自訂倍率</label>
+          <input id="entryCustomRate" class="input tabular" type="number" min="0.1" max="10" step="0.05" value="1.5" />
+        </div>
+      </div>
+
+      <div class="quick-row" id="quickHoursRow">
+        <button type="button" class="quick-btn" data-h="1">1h</button>
+        <button type="button" class="quick-btn" data-h="2">2h</button>
+        <button type="button" class="quick-btn" data-h="4">4h</button>
+        <button type="button" class="quick-btn" data-h="8">8h</button>
+        <button type="button" class="quick-btn" data-h="10">10h</button>
+        <button type="button" class="quick-btn" data-h="12">12h</button>
+      </div>
+
+      <div class="panel-box meal">
+        <div class="panel-title" style="color:var(--meal);">
+          <span>餐費補助（平日與加班皆適用）</span>
+          <span id="mealSubtotalPreview" class="tabular">$0</span>
+        </div>
+
+        <label class="check-row">
+          <span class="check-left">
+            <input id="entryMealDaily" type="checkbox" />
+            <span>當日餐費補助（平日／加班一天一次）</span>
+          </span>
+          <span id="mealDailyAmtLabel" class="check-amt tabular">+$80</span>
+        </label>
+
+        <label class="check-row">
+          <span class="check-left">
+            <input id="entryMeal20" type="checkbox" />
+            <span>加班至 20:00 餐費補助（再一次）</span>
+          </span>
+          <span id="meal20AmtLabel" class="check-amt tabular">+$80</span>
+        </label>
+
+        <div class="field" style="margin-top:2px;">
+          <label for="entryDepartTime">下班時間 (HH:MM，選填・&ge; 20:00 自動勾選第二筆)</label>
+          <input id="entryDepartTime" class="input tabular" type="time" step="60" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="entryNote">備註（選填）</label>
+        <input id="entryNote" class="input" type="text" maxlength="60" placeholder="例如：專案趕工、值班..." />
+      </div>
+
+      <div class="preview-box">
+        <div class="preview-total">
+          <span id="previewTotalLabel" style="font-size:12.5px;color:var(--muted);font-weight:700;">即時試算（純加班費 + 餐費）</span>
+          <strong id="previewAmount" class="tabular">$0</strong>
+        </div>
+        <div class="preview-split tabular">
+          <span id="previewOvertimeSub">純加班費：$0</span>
+          <span id="previewMealSub" class="meal-txt">餐費補助：$0</span>
+          <span id="previewBaseNote" class="base-txt">本薪：未計入總額</span>
+        </div>
+        <ul id="previewLines" class="preview-lines tabular"></ul>
+      </div>
+
+      <div class="sheet-actions">
+        <button id="btnClearEntry" type="button" class="btn btn-danger">刪除當日</button>
+        <button id="btnCancelEntry" type="button" class="btn">取消</button>
+        <button id="btnSaveEntry" type="button" class="btn btn-primary">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings modal -->
+  <div id="settingsOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div>
+          <h3 id="settingsTitle" class="sheet-title">薪資、本薪、餐費與勞健保設定</h3>
+          <p class="sheet-sub">變更後立即重新試算卡片、明細、摘要與 CSV</p>
+        </div>
+        <button id="btnCloseSettings" type="button" class="btn btn-ghost" style="min-height:36px;padding:0 10px;">關閉</button>
+      </div>
+
+      <div class="field">
+        <label>薪資基準</label>
+        <div class="seg" style="width:fit-content;">
+          <button type="button" data-settings-basis="monthly">月薪制</button>
+          <button type="button" data-settings-basis="daily">日薪制</button>
+        </div>
+      </div>
+
+      <div id="monthlySettings" class="row-2">
+        <div class="field">
+          <label for="setMonthlySalary">月薪（元）</label>
+          <input id="setMonthlySalary" class="input tabular" type="number" min="1" step="100" value="36000" />
+        </div>
+        <div class="field">
+          <label for="setMonthlyDivisor">折算除數（時）</label>
+          <input id="setMonthlyDivisor" class="input tabular" type="number" min="1" step="1" value="240" />
+        </div>
+      </div>
+
+      <div id="dailySettings" class="row-2 hidden">
+        <div class="field">
+          <label for="setDailyWage">日薪（元）</label>
+          <input id="setDailyWage" class="input tabular" type="number" min="1" step="50" value="1800" />
+        </div>
+        <div class="field">
+          <label for="setDailyHours">每日標準工時</label>
+          <input id="setDailyHours" class="input tabular" type="number" min="0.5" step="0.5" value="8" />
+        </div>
+      </div>
+
+      <div class="panel-box base">
+        <div class="panel-title" style="color:var(--ok);">
+          <span>本薪納入設定</span>
+          <span id="setHourlyPreview" class="tabular">$150/hr</span>
+        </div>
+
+        <label class="check-row">
+          <span class="check-left">
+            <input id="setIncludeBaseSalary" type="checkbox" />
+            <span>在雙週期卡片與總計中加入本薪（含本薪對照）</span>
+          </span>
+          <span id="setBaseStatusLabel" class="base-txt tabular">關</span>
+        </label>
+
+        <div class="field">
+          <label for="setBaseSalaryMode">本薪分期計算方式</label>
+          <select id="setBaseSalaryMode" class="select">
+            <option value="half_month">半月比例（月薪÷2；日薪依該期工作日）</option>
+            <option value="workdays_prorated">依該期工作日比例（月薪×當期工作日/當月工作日）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="panel-box ins">
+        <div class="panel-title" style="color:var(--danger);">
+          <span>勞健保與自提扣款（員工自付額・預設扣 16–31 號）</span>
+          <span id="setInsurancePreview" class="tabular">$0/月</span>
+        </div>
+
+        <label class="check-row">
+          <span class="check-left">
+            <input id="setInsuranceEnabled" type="checkbox" />
+            <span>啟用勞健保扣款（計算實領淨額）</span>
+          </span>
+          <span id="setInsuranceStatusLabel" class="ded-txt tabular">開</span>
+        </label>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="setInsuredBracket">投保薪資級距（元）</label>
+            <input id="setInsuredBracket" class="input tabular" type="number" min="1000" step="100" value="45800" />
+          </div>
+          <div class="field">
+            <label for="setHealthDependents">健保眷屬人數（0–3）</label>
+            <select id="setHealthDependents" class="select">
+              <option value="0">0 人（僅本人）</option>
+              <option value="1">1 人</option>
+              <option value="2">2 人</option>
+              <option value="3">3 人（上限）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="setLaborRate">勞保自付費率（%・預設 2.5%）</label>
+            <input id="setLaborRate" class="input tabular" type="number" min="0" max="20" step="0.1" value="2.5" />
+          </div>
+          <div class="field">
+            <label for="setLaborManual">手動覆寫勞保自付額（0＝依費率）</label>
+            <input id="setLaborManual" class="input tabular" type="number" min="0" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="setPensionRate">勞退自願提繳（%）</label>
+            <input id="setPensionRate" class="input tabular" type="number" min="0" max="6" step="1" value="0" />
+          </div>
+          <div class="field">
+            <label for="setInsuranceSplit">扣款期別分配</label>
+            <select id="setInsuranceSplit" class="select">
+              <option value="pay_5">全扣在 16–31 號（次月 5 號領）</option>
+              <option value="split_50_50">兩期各半（20號 / 5號 各50%）</option>
+              <option value="pay_20">全扣在 1–15 號（當月 20 號領）</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="setRounding">進位方式</label>
+          <select id="setRounding" class="select">
+            <option value="round">四捨五入</option>
+            <option value="ceil">無條件進位</option>
+            <option value="floor">不進位（無條件捨去）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="setMealDaily">一般餐費補助（元/次）</label>
+          <input id="setMealDaily" class="input tabular" type="number" min="0" step="10" value="80" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="setMealNight20">加班至 20:00 餐費補助（元/次）</label>
+        <input id="setMealNight20" class="input tabular" type="number" min="0" step="10" value="80" />
+      </div>
+
+      <label class="check-row" style="background:var(--elevated);padding:8px 12px;border-radius:var(--radius-sm);border:1px solid var(--border);">
+        <span class="check-left">
+          <input id="setMealDefaultOnWeekday" type="checkbox" checked />
+          <span>無加班紀錄的平日預設列入當日餐費</span>
+        </span>
+        <span style="font-size:11.5px;color:var(--muted);">平日+加班</span>
+      </label>
+
+      <label class="check-row" style="background:var(--elevated);padding:8px 12px;border-radius:var(--radius-sm);border:1px solid var(--border);">
+        <span class="check-left">
+          <input id="setMealAuto20FromTime" type="checkbox" checked />
+          <span>下班時間 &ge; 20:00 自動勾選第二筆餐費</span>
+        </span>
+        <span style="font-size:11.5px;color:var(--muted);">自動偵測</span>
+      </label>
+
+      <div class="settings-danger-box">
+        <span style="font-size:12px;color:var(--muted);">資料管理</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <button id="btnSettingsResetSample" type="button" class="btn" style="min-height:34px;padding:0 10px;font-size:12px;">重設範例</button>
+          <div id="settingsClearArea">
+            <button id="btnClearReqSettings" type="button" class="btn btn-danger" style="min-height:34px;padding:0 10px;font-size:12px;">清除全部資料</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sheet-actions">
+        <button id="btnCancelSettings" type="button" class="btn">取消</button>
+        <button id="btnSaveSettings" type="button" class="btn btn-primary">儲存設定</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // 2026 & 2027 Taiwan national holidays (NO 08-03)
+      var HOLIDAYS_TW = {
+        "2026-01-01": "開國紀念日",
+        "2026-02-16": "春節參考(小年夜)",
+        "2026-02-17": "春節參考(除夕)",
+        "2026-02-18": "春節參考(初一)",
+        "2026-02-19": "春節參考(初二)",
+        "2026-02-20": "春節參考(初三)",
+        "2026-02-28": "和平紀念日",
+        "2026-04-03": "兒童節補假",
+        "2026-04-04": "兒童節",
+        "2026-05-01": "勞動節",
+        "2026-06-19": "端午節",
+        "2026-09-25": "中秋節",
+        "2026-09-28": "孔子誕辰紀念日",
+        "2026-10-10": "國慶日",
+        "2026-10-25": "臺灣光復節",
+        "2026-12-25": "行憲紀念日",
+
+        "2027-01-01": "開國紀念日",
+        "2027-02-16": "春節參考",
+        "2027-02-17": "春節參考",
+        "2027-02-18": "春節參考",
+        "2027-02-19": "春節參考",
+        "2027-02-20": "春節參考",
+        "2027-02-28": "和平紀念日",
+        "2027-04-03": "清明節參考",
+        "2027-04-04": "兒童節",
+        "2027-05-01": "勞動節",
+        "2027-06-19": "端午節參考",
+        "2027-09-25": "中秋節參考",
+        "2027-09-28": "孔子誕辰紀念日",
+        "2027-10-10": "國慶日",
+        "2027-10-25": "臺灣光復節",
+        "2027-12-25": "行憲紀念日"
+      };
+
+      var STORAGE_KEY = "overtime_calendar_v10_insurance";
+      var SEED_KEY = "overtime_calendar_v10_insurance_seeded";
+      var LEGACY_KEYS = [
+        "overtime_calendar_v9_base_real",
+        "overtime_calendar_v8_base_toggle",
+        "overtime_calendar_v7_meal_all_days",
+        "overtime_calendar_v6_meal",
+        "overtime_calendar_v5_sunday_off",
+        "overtime_calendar_v4_law",
+        "overtime_calendar_v3_clean",
+        "overtime_calendar_v2_net_state"
+      ];
+
+      var TYPE_LABELS = {
+        weekday: "平日",
+        rest_day: "休息日",
+        holiday: "國定假日",
+        off_day: "例假",
+        custom: "自訂倍率"
+      };
+
+      var DEFAULT_SETTINGS = {
+        salaryBasis: "monthly",
+        monthlySalary: 36000,
+        monthlyDivisor: 240,
+        dailyWage: 1800,
+        dailyHours: 8,
+        includeBaseSalary: false,
+        baseSalaryMode: "half_month",
+        insuranceEnabled: true,
+        insuredBracket: 45800,
+        laborRate: 2.5,
+        laborManual: 0,
+        healthDependents: 0,
+        pensionRate: 0,
+        insuranceSplit: "pay_5",
+        rounding: "round",
+        mealDaily: 80,
+        mealNight20: 80,
+        mealDefaultOnWeekday: true,
+        mealAuto20FromTime: true
+      };
+
+      var state = {
+        viewYear: 2026,
+        viewMonth: 11,
+        filter: "all",
+        settings: cloneSettings(DEFAULT_SETTINGS),
+        entries: {},
+        editingDate: null,
+        draftEntry: null,
+        draftSettings: null,
+        confirmClearMain: false,
+        confirmClearSettings: false
+      };
+
+      var toastTimer = null;
+
+      function $(id) {
+        try {
+          return document.getElementById(id);
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function positiveOr(val, fallback) {
+        var n = Number(val);
+        return isFinite(n) && n > 0 ? n : fallback;
+      }
+
+      function nonNegativeOr(val, fallback) {
+        var n = Number(val);
+        return isFinite(n) && n >= 0 ? n : fallback;
+      }
+
+      function cloneSettings(s) {
+        var mode = s && s.baseSalaryMode === "workdays_prorated" ? "workdays_prorated" : "half_month";
+        var rawSplit = s && s.insuranceSplit;
+        var split = ["pay_5", "split_50_50", "pay_20"].indexOf(rawSplit) >= 0 ? rawSplit : "pay_5";
+        // Force legacy split_50_50 default to pay_5 (16-31 / 5th pay cycle)
+        if (split === "split_50_50") split = "pay_5";
+        var deps = Math.max(0, Math.min(3, parseInt(s && s.healthDependents, 10) || 0));
+        return {
+          salaryBasis: s && s.salaryBasis === "daily" ? "daily" : "monthly",
+          monthlySalary: positiveOr(s && s.monthlySalary, 36000),
+          monthlyDivisor: positiveOr(s && s.monthlyDivisor, 240),
+          dailyWage: positiveOr(s && s.dailyWage, 1800),
+          dailyHours: positiveOr(s && s.dailyHours, 8),
+          includeBaseSalary: Boolean(s && s.includeBaseSalary),
+          baseSalaryMode: mode,
+          insuranceEnabled: s && typeof s.insuranceEnabled === "boolean" ? s.insuranceEnabled : true,
+          insuredBracket: positiveOr(s && s.insuredBracket, 45800),
+          laborRate: nonNegativeOr(s && s.laborRate, 2.5),
+          laborManual: nonNegativeOr(s && s.laborManual, 0),
+          healthDependents: deps,
+          pensionRate: Math.max(0, Math.min(6, nonNegativeOr(s && s.pensionRate, 0))),
+          insuranceSplit: split,
+          rounding: ["round", "floor", "ceil"].indexOf(s && s.rounding) >= 0 ? s.rounding : "round",
+          mealDaily: nonNegativeOr(s && s.mealDaily, 80),
+          mealNight20: nonNegativeOr(s && s.mealNight20, 80),
+          mealDefaultOnWeekday: s && typeof s.mealDefaultOnWeekday === "boolean" ? s.mealDefaultOnWeekday : true,
+          mealAuto20FromTime: s && typeof s.mealAuto20FromTime === "boolean" ? s.mealAuto20FromTime : true
+        };
+      }
+
+      function showErrorBanner(msg) {
+        var banner = $("errorBanner");
+        var text = $("errorText");
+        if (text) text.textContent = "錯誤：" + msg;
+        if (banner) banner.classList.remove("hidden");
+      }
+
+      window.addEventListener("error", function (ev) {
+        showErrorBanner(ev && ev.message ? ev.message : "未知腳本錯誤");
+      });
+
+      window.addEventListener("unhandledrejection", function (ev) {
+        var reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : "Promise 錯誤";
+        showErrorBanner(reason);
+      });
+
+      function showToast(msg) {
+        var el = $("toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove("hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.add("hidden");
+        }, 2000);
+      }
+
+      function pad2(n) {
+        return n < 10 ? "0" + n : String(n);
+      }
+
+      function makeDateKey(year, monthIndex, day) {
+        return year + "-" + pad2(monthIndex + 1) + "-" + pad2(day);
+      }
+
+      function parseDateKey(key) {
+        var parts = String(key).split("-");
+        var y = parseInt(parts[0], 10) || 2026;
+        var m = (parseInt(parts[1], 10) || 1) - 1;
+        var d = parseInt(parts[2], 10) || 1;
+        return new Date(y, m, d);
+      }
+
+      function formatMoney(n) {
+        return "$" + Math.round(Number(n) || 0).toLocaleString("zh-TW");
+      }
+
+      function applyRounding(val, mode) {
+        if (mode === "ceil") return Math.ceil(val);
+        if (mode === "floor") return Math.floor(val);
+        return Math.round(val);
+      }
+
+      function getHourlyRate(settings) {
+        var s = settings || state.settings;
+        if (s.salaryBasis === "daily") {
+          return positiveOr(s.dailyWage, 1800) / positiveOr(s.dailyHours, 8);
+        }
+        return positiveOr(s.monthlySalary, 36000) / positiveOr(s.monthlyDivisor, 240);
+      }
+
+      function formatHourly(settings) {
+        var hr = getHourlyRate(settings);
+        var rounded = Math.round(hr * 100) / 100;
+        return "$" + rounded.toLocaleString("zh-TW") + "/hr";
+      }
+
+      function autoDetectType(dateKey) {
+        var holidayName = HOLIDAYS_TW[dateKey] || "";
+        var dt = parseDateKey(dateKey);
+        var dow = dt.getDay();
+        if (holidayName) {
+          return { type: "holiday", label: "國定假日（" + holidayName + "）", holidayName: holidayName, dow: dow };
+        }
+        if (dow === 0) {
+          return { type: "off_day", label: "星期日（例假）", holidayName: "", dow: dow };
+        }
+        if (dow === 6) {
+          return { type: "rest_day", label: "星期六（休息日）", holidayName: "", dow: dow };
+        }
+        return { type: "weekday", label: "週一至五（平日）", holidayName: "", dow: dow };
+      }
+
+      function normalizeEntryType(rawType) {
+        if (["weekday", "rest_day", "holiday", "off_day", "custom"].indexOf(rawType) >= 0) {
+          return rawType;
+        }
+        return "weekday";
+      }
+
+      function isTimeAtOrAfter20(hhmm) {
+        if (!hhmm || typeof hhmm !== "string") return false;
+        var m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
+        if (!m) return false;
+        var hh = parseInt(m[1], 10);
+        var mm = parseInt(m[2], 10);
+        if (isNaN(hh) || isNaN(mm) || mm < 0 || mm > 59) return false;
+        return (hh * 60 + mm) >= (20 * 60);
+      }
+
+      function shouldAutoCheckMeal20(entryType, hours, departTime, settings) {
+        var s = settings || state.settings;
+        if (s.mealAuto20FromTime && isTimeAtOrAfter20(departTime)) return true;
+        var h = Math.max(0, Number(hours) || 0);
+        if (entryType === "weekday" && h >= 2.5) return true;
+        if (entryType !== "weekday" && h >= 8) return true;
+        return false;
+      }
+
+      // Monthly employee insurance deductions (Labor + Health + Optional Pension)
+      function computeMonthlyInsurance(settings) {
+        var s = settings || state.settings;
+        if (!s.insuranceEnabled) {
+          return { labor: 0, health: 0, pension: 0, total: 0 };
+        }
+        var bracket = positiveOr(s.insuredBracket, 45800);
+        var labor = s.laborManual > 0
+          ? nonNegativeOr(s.laborManual, 0)
+          : applyRounding(bracket * (nonNegativeOr(s.laborRate, 2.5) / 100), s.rounding);
+
+        // Taiwan NHI rate 5.17%, employee share 30%, dependents capped at 3
+        var deps = Math.max(0, Math.min(3, parseInt(s.healthDependents, 10) || 0));
+        var health = applyRounding(bracket * 0.0517 * 0.3 * (1 + deps), s.rounding);
+
+        // Optional voluntary pension contribution (0-6%)
+        var pension = applyRounding(bracket * (Math.max(0, Math.min(6, nonNegativeOr(s.pensionRate, 0))) / 100), s.rounding);
+
+        return {
+          labor: labor,
+          health: health,
+          pension: pension,
+          total: labor + health + pension
+        };
+      }
+
+      function splitInsuranceByCycle(monthlyIns, splitMode, rounding) {
+        if (splitMode === "pay_20") return { pay20: monthlyIns, pay5: 0 };
+        if (splitMode === "split_50_50") {
+          var half20 = applyRounding(monthlyIns / 2, rounding);
+          return { pay20: half20, pay5: Math.max(0, monthlyIns - half20) };
+        }
+        return { pay20: 0, pay5: monthlyIns };
+      }
+
+      function calculateEntryBreakdown(entry, settings) {
+        var s = settings || state.settings;
+        var hr = getHourlyRate(s);
+        var hrLabel = (Math.round(hr * 100) / 100).toLocaleString("zh-TW");
+        var mode = s.rounding || "round";
+        var type = normalizeEntryType(entry && entry.type);
+        var h = Math.max(0, Number(entry && entry.hours) || 0);
+        var customRate = positiveOr(entry && entry.customRate, 1.5);
+
+        var overtimePay = 0;
+        var lines = [];
+
+        if (h === 0) {
+          lines.push("時數為 0h，純加班費 $0");
+        } else if (type === "weekday") {
+          var w1 = Math.min(h, 2);
+          var w2 = Math.min(Math.max(0, h - 2), 2);
+          var wExtra = Math.max(0, h - 4);
+          if (w1 > 0) {
+            var c1 = applyRounding(w1 * hr * (4 / 3), mode);
+            overtimePay += c1;
+            lines.push("1–2h: " + w1 + "h × $" + hrLabel + " × 4/3 = " + formatMoney(c1));
+          }
+          if (w2 > 0) {
+            var c2 = applyRounding(w2 * hr * (5 / 3), mode);
+            overtimePay += c2;
+            lines.push("3–4h: " + w2 + "h × $" + hrLabel + " × 5/3 = " + formatMoney(c2));
+          }
+          if (wExtra > 0) {
+            var cExtra = applyRounding(wExtra * hr * (5 / 3), mode);
+            overtimePay += cExtra;
+            lines.push(">4h(參考): " + wExtra + "h × $" + hrLabel + " × 5/3 = " + formatMoney(cExtra));
+          }
+        } else if (type === "rest_day") {
+          var r1 = Math.min(h, 2);
+          var r2 = Math.min(Math.max(0, h - 2), 6);
+          var r3 = Math.min(Math.max(0, h - 8), 4);
+          var rExtra = Math.max(0, h - 12);
+          if (r1 > 0) {
+            var b1 = applyRounding(r1 * hr * (4 / 3), mode);
+            overtimePay += b1;
+            lines.push("1–2h: " + r1 + "h × $" + hrLabel + " × 4/3 = " + formatMoney(b1));
+          }
+          if (r2 > 0) {
+            var b2 = applyRounding(r2 * hr * (5 / 3), mode);
+            overtimePay += b2;
+            lines.push("3–8h: " + r2 + "h × $" + hrLabel + " × 5/3 = " + formatMoney(b2));
+          }
+          if (r3 > 0) {
+            var b3 = applyRounding(r3 * hr * (8 / 3), mode);
+            overtimePay += b3;
+            lines.push("9–12h: " + r3 + "h × $" + hrLabel + " × 8/3 = " + formatMoney(b3));
+          }
+          if (rExtra > 0) {
+            var bExtra = applyRounding(rExtra * hr * (8 / 3), mode);
+            overtimePay += bExtra;
+            lines.push(">12h(參考): " + rExtra + "h × $" + hrLabel + " × 8/3 = " + formatMoney(bExtra));
+          }
+        } else if (type === "holiday") {
+          var hBase = Math.min(h, 8);
+          var hMid = Math.min(Math.max(0, h - 8), 2);
+          var hHigh = Math.min(Math.max(0, h - 10), 2);
+          var hExtra = Math.max(0, h - 12);
+          if (hBase > 0) {
+            var pBase = applyRounding(hBase * hr * 1, mode);
+            overtimePay += pBase;
+            lines.push("≤8h加給: " + hBase + "h × $" + hrLabel + " × 1（不含本薪） = " + formatMoney(pBase));
+          }
+          if (hMid > 0) {
+            var pMid = applyRounding(hMid * hr * (4 / 3), mode);
+            overtimePay += pMid;
+            lines.push("9–10h: " + hMid + "h × $" + hrLabel + " × 4/3 = " + formatMoney(pMid));
+          }
+          if (hHigh > 0) {
+            var pHigh = applyRounding(hHigh * hr * (5 / 3), mode);
+            overtimePay += pHigh;
+            lines.push("11–12h: " + hHigh + "h × $" + hrLabel + " × 5/3 = " + formatMoney(pHigh));
+          }
+          if (hExtra > 0) {
+            var pExtra = applyRounding(hExtra * hr * (5 / 3), mode);
+            overtimePay += pExtra;
+            lines.push(">12h(參考): " + hExtra + "h × $" + hrLabel + " × 5/3 = " + formatMoney(pExtra));
+          }
+        } else if (type === "off_day") {
+          var oBase = Math.min(h, 8);
+          var oOver = Math.max(0, h - 8);
+          if (oBase > 0) {
+            var oBasePay = applyRounding(oBase * hr * 1, mode);
+            overtimePay += oBasePay;
+            lines.push("≤8h加給: " + oBase + "h × $" + hrLabel + " × 1（不含本薪） = " + formatMoney(oBasePay));
+          }
+          if (oOver > 0) {
+            var oOverPay = applyRounding(oOver * hr * 2, mode);
+            overtimePay += oOverPay;
+            lines.push(">8h: " + oOver + "h × $" + hrLabel + " × 2 = " + formatMoney(oOverPay));
+          }
+        } else {
+          overtimePay = applyRounding(h * hr * customRate, mode);
+          lines.push("自訂倍率: " + h + "h × $" + hrLabel + " × " + customRate + " = " + formatMoney(overtimePay));
+        }
+
+        var mealDaily = entry && entry.mealDaily ? nonNegativeOr(s.mealDaily, 80) : 0;
+        var meal20 = entry && entry.meal20 ? nonNegativeOr(s.mealNight20, 80) : 0;
+        var mealPay = mealDaily + meal20;
+        var mealCount = (mealDaily > 0 ? 1 : 0) + (meal20 > 0 ? 1 : 0);
+
+        if (mealDaily > 0) lines.push("當日餐費補助: " + formatMoney(mealDaily));
+        if (meal20 > 0) lines.push("20:00 餐費補助: " + formatMoney(meal20));
+
+        return {
+          hours: h,
+          overtimePay: overtimePay,
+          mealPay: mealPay,
+          mealCount: mealCount,
+          total: overtimePay + mealPay,
+          lines: lines
+        };
+      }
+
+      function computeCycleBaseSalary(year, monthIndex, cycle, settings) {
+        var s = settings || state.settings;
+        if (!s.includeBaseSalary) return 0;
+
+        var daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+        var workdaysFirst = 0;
+        var workdaysSecond = 0;
+
+        for (var d = 1; d <= daysInMonth; d++) {
+          var key = makeDateKey(year, monthIndex, d);
+          var det = autoDetectType(key);
+          var isWorkday = det.type === "weekday";
+          if (d <= 15) {
+            if (isWorkday) workdaysFirst++;
+          } else {
+            if (isWorkday) workdaysSecond++;
+          }
+        }
+
+        var totalWorkdays = Math.max(1, workdaysFirst + workdaysSecond);
+        var cycleWorkdays = cycle === "pay20" ? workdaysFirst : workdaysSecond;
+
+        if (s.salaryBasis === "daily") {
+          return applyRounding(cycleWorkdays * positiveOr(s.dailyWage, 1800), s.rounding);
+        }
+
+        var monthly = positiveOr(s.monthlySalary, 36000);
+        if (s.baseSalaryMode === "workdays_prorated") {
+          return applyRounding(monthly * (cycleWorkdays / totalWorkdays), s.rounding);
+        }
+        return applyRounding(monthly / 2, s.rounding);
+      }
+
+      function createSampleEntries(year, monthIndex) {
+        var samples = {};
+        samples[makeDateKey(year, monthIndex, 3)] = {
+          type: "weekday", hours: 2, customRate: 1.5,
+          mealDaily: true, meal20: false, departTime: "19:30", note: "例行對帳"
+        };
+        samples[makeDateKey(year, monthIndex, 12)] = {
+          type: "rest_day", hours: 6, customRate: 1.5,
+          mealDaily: true, meal20: true, departTime: "20:15", note: "週六支援"
+        };
+        samples[makeDateKey(year, monthIndex, 18)] = {
+          type: "weekday", hours: 3, customRate: 1.5,
+          mealDaily: true, meal20: true, departTime: "20:30", note: "出貨趕工"
+        };
+        samples[makeDateKey(year, monthIndex, 25)] = {
+          type: "holiday", hours: 8, customRate: 1.5,
+          mealDaily: true, meal20: false, departTime: "18:00", note: "國定假日加給"
+        };
+        return samples;
+      }
+
+      function migrateFromLegacyStorage() {
+        for (var i = 0; i < LEGACY_KEYS.length; i++) {
+          var key = LEGACY_KEYS[i];
+          try {
+            var raw = localStorage.getItem(key);
+            if (!raw) continue;
+            var parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+              var migratedSettings = cloneSettings(parsed.settings);
+              migratedSettings.insuranceSplit = "pay_5";
+              var payload = {
+                viewYear: typeof parsed.viewYear === "number" ? parsed.viewYear : state.viewYear,
+                viewMonth: typeof parsed.viewMonth === "number" ? parsed.viewMonth : state.viewMonth,
+                settings: migratedSettings,
+                entries: parsed.entries && typeof parsed.entries === "object" ? parsed.entries : {}
+              };
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+              localStorage.setItem(SEED_KEY, "1");
+              return payload;
+            }
+          } catch (e) {
+            // Skip malformed legacy key
+          }
+        }
+        return null;
+      }
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          var parsed = null;
+          var migratedFromSplit50 = false;
+
+          if (raw) {
+            parsed = JSON.parse(raw);
+            if (parsed && parsed.settings && parsed.settings.insuranceSplit === "split_50_50") {
+              migratedFromSplit50 = true;
+            }
+          } else {
+            parsed = migrateFromLegacyStorage();
+          }
+
+          if (parsed && typeof parsed === "object") {
+            state.settings = cloneSettings(parsed.settings);
+            state.entries = parsed.entries && typeof parsed.entries === "object" ? parsed.entries : {};
+            if (typeof parsed.viewYear === "number") state.viewYear = parsed.viewYear;
+            if (typeof parsed.viewMonth === "number") state.viewMonth = parsed.viewMonth;
+            if (migratedFromSplit50) {
+              saveState();
+            }
+          }
+
+          var seeded = localStorage.getItem(SEED_KEY);
+          if (!seeded && !raw && !parsed) {
+            var now = new Date();
+            state.viewYear = now.getFullYear();
+            state.viewMonth = now.getMonth();
+            state.entries = createSampleEntries(state.viewYear, state.viewMonth);
+            localStorage.setItem(SEED_KEY, "1");
+            saveState();
+          }
+        } catch (e) {
+          showErrorBanner("讀取本機儲存失敗，已改用記憶體模式");
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            viewYear: state.viewYear,
+            viewMonth: state.viewMonth,
+            settings: state.settings,
+            entries: state.entries
+          }));
+        } catch (e) {
+          showToast("無法寫入本機儲存");
+        }
+      }
+
+      function isImplicitWeekdayMealDay(dateKey, entry) {
+        if (entry) return false;
+        if (!state.settings.mealDefaultOnWeekday) return false;
+        return autoDetectType(dateKey).type === "weekday";
+      }
+
+      function computeMonthSummary(year, monthIndex) {
+        var daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+        var base20 = computeCycleBaseSalary(year, monthIndex, "pay20", state.settings);
+        var base5 = computeCycleBaseSalary(year, monthIndex, "pay5", state.settings);
+        var monthlyIns = computeMonthlyInsurance(state.settings);
+        var insSplit = splitInsuranceByCycle(monthlyIns.total, state.settings.insuranceSplit, state.settings.rounding);
+
+        var pay20 = { overtime: 0, meal: 0, weekdayMeal: 0, base: base20, gross: base20, deduction: insSplit.pay20, net: base20 - insSplit.pay20, hours: 0, count: 0, weekdayMealDays: 0, items: [] };
+        var pay5 = { overtime: 0, meal: 0, weekdayMeal: 0, base: base5, gross: base5, deduction: insSplit.pay5, net: base5 - insSplit.pay5, hours: 0, count: 0, weekdayMealDays: 0, items: [] };
+        var dailyMealAmt = nonNegativeOr(state.settings.mealDaily, 80);
+
+        for (var d = 1; d <= daysInMonth; d++) {
+          var key = makeDateKey(year, monthIndex, d);
+          var entry = state.entries[key];
+          var bucket = d <= 15 ? pay20 : pay5;
+
+          if (entry) {
+            var calc = calculateEntryBreakdown(entry, state.settings);
+            bucket.overtime += calc.overtimePay;
+            bucket.meal += calc.mealPay;
+            bucket.gross += calc.total;
+            bucket.hours += calc.hours;
+            bucket.count += 1;
+            bucket.items.push({
+              dateKey: key,
+              day: d,
+              cycle: d <= 15 ? "pay20" : "pay5",
+              entry: entry,
+              calc: calc
+            });
+          } else if (isImplicitWeekdayMealDay(key, entry) && dailyMealAmt > 0) {
+            bucket.meal += dailyMealAmt;
+            bucket.weekdayMeal += dailyMealAmt;
+            bucket.gross += dailyMealAmt;
+            bucket.weekdayMealDays += 1;
+          }
+        }
+
+        pay20.net = pay20.gross - pay20.deduction;
+        pay5.net = pay5.gross - pay5.deduction;
+
+        return { pay20: pay20, pay5: pay5, insurance: monthlyIns };
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function splitLabelText(split) {
+        if (split === "pay_20") return "扣在 1–15 號";
+        if (split === "split_50_50") return "扣在兩期各半";
+        return "扣在 16–31 號";
+      }
+
+      function render() {
+        try {
+          var s = state.settings;
+          var isDaily = s.salaryBasis === "daily";
+          var hrText = formatHourly(s);
+          var includeBase = Boolean(s.includeBaseSalary);
+
+          document.querySelectorAll("[data-basis]").forEach(function (btn) {
+            btn.classList.toggle("active", btn.getAttribute("data-basis") === s.salaryBasis);
+          });
+
+          var btnBase = $("btnToggleBaseHeader");
+          if (btnBase) {
+            btnBase.textContent = includeBase ? "含本薪：開" : "含本薪：關";
+            btnBase.setAttribute("aria-pressed", includeBase ? "true" : "false");
+            btnBase.classList.toggle("btn-base-on", includeBase);
+          }
+
+          if ($("hdrSubtitle")) {
+            $("hdrSubtitle").textContent =
+              (isDaily ? "日薪制" : "月薪制") + " · " + hrText + " · " +
+              (includeBase ? "含本薪對照" : "純加班費+餐費（不含本薪）") +
+              (s.insuranceEnabled ? " · " + splitLabelText(s.insuranceSplit) : "");
+          }
+
+          var badge = $("modeBadge");
+          if (badge) {
+            badge.textContent = (includeBase ? "含本薪對照" : "純加班費+餐費") + (s.insuranceEnabled ? " · " + splitLabelText(s.insuranceSplit) : " · 未扣勞健保");
+            badge.classList.toggle("with-base", includeBase);
+          }
+
+          var btnWkMeal = $("btnToggleWeekdayMeal");
+          if (btnWkMeal) {
+            btnWkMeal.textContent = "平日餐費：" + (s.mealDefaultOnWeekday ? "開啟" : "關閉");
+            btnWkMeal.classList.toggle("btn-meal", s.mealDefaultOnWeekday);
+            btnWkMeal.classList.toggle("btn-ghost", !s.mealDefaultOnWeekday);
+          }
+          if ($("calMealModeNote")) {
+            $("calMealModeNote").textContent = s.mealDefaultOnWeekday
+              ? "餐費模式：平日與加班皆計入（點擊日期可微調）"
+              : "餐費模式：僅計入有紀錄之日期餐費";
+          }
+
+          var nextMonth = new Date(state.viewYear, state.viewMonth + 1, 1);
+          if ($("monthLabel")) $("monthLabel").textContent = state.viewYear + "年" + (state.viewMonth + 1) + "月";
+          if ($("pay20DateLabel")) $("pay20DateLabel").textContent = (state.viewMonth + 1) + "/20";
+          if ($("pay5DateLabel")) $("pay5DateLabel").textContent = (nextMonth.getMonth() + 1) + "/5";
+
+          var summary = computeMonthSummary(state.viewYear, state.viewMonth);
+
+          if ($("pay20Amount")) $("pay20Amount").textContent = formatMoney(summary.pay20.net);
+          if ($("pay20Split")) $("pay20Split").textContent = "加班 " + formatMoney(summary.pay20.overtime) + " · 餐費 " + formatMoney(summary.pay20.meal);
+          if ($("pay20BaseRow")) {
+            $("pay20BaseRow").classList.toggle("hidden", !includeBase);
+            $("pay20BaseRow").textContent = "本薪 " + formatMoney(summary.pay20.base);
+          }
+          if ($("pay20DedRow")) $("pay20DedRow").textContent = "扣勞健保 -" + formatMoney(summary.pay20.deduction) + " · 應發 " + formatMoney(summary.pay20.gross);
+          if ($("pay20Meta")) {
+            $("pay20Meta").textContent = summary.pay20.count + " 筆 · " + summary.pay20.hours + "h" +
+              (summary.pay20.weekdayMealDays > 0 ? " · 平日餐" + summary.pay20.weekdayMealDays + "天" : "");
+          }
+
+          if ($("pay5Amount")) $("pay5Amount").textContent = formatMoney(summary.pay5.net);
+          if ($("pay5Split")) $("pay5Split").textContent = "加班 " + formatMoney(summary.pay5.overtime) + " · 餐費 " + formatMoney(summary.pay5.meal);
+          if ($("pay5BaseRow")) {
+            $("pay5BaseRow").classList.toggle("hidden", !includeBase);
+            $("pay5BaseRow").textContent = "本薪 " + formatMoney(summary.pay5.base);
+          }
+          if ($("pay5DedRow")) $("pay5DedRow").textContent = "扣勞健保 -" + formatMoney(summary.pay5.deduction) + " · 應發 " + formatMoney(summary.pay5.gross);
+          if ($("pay5Meta")) {
+            $("pay5Meta").textContent = summary.pay5.count + " 筆 · " + summary.pay5.hours + "h" +
+              (summary.pay5.weekdayMealDays > 0 ? " · 平日餐" + summary.pay5.weekdayMealDays + "天" : "");
+          }
+
+          var totalOvertime = summary.pay20.overtime + summary.pay5.overtime;
+          var totalMeal = summary.pay20.meal + summary.pay5.meal;
+          var totalBase = summary.pay20.base + summary.pay5.base;
+          var totalGross = summary.pay20.gross + summary.pay5.gross;
+          var totalDed = summary.pay20.deduction + summary.pay5.deduction;
+          var totalNet = summary.pay20.net + summary.pay5.net;
+
+          if ($("stripHourly")) $("stripHourly").textContent = hrText;
+          if ($("stripOvertime")) $("stripOvertime").textContent = formatMoney(totalOvertime);
+          if ($("stripMeal")) $("stripMeal").textContent = formatMoney(totalMeal);
+          if ($("stripBaseWrap")) $("stripBaseWrap").classList.toggle("hidden", !includeBase);
+          if ($("stripBase")) $("stripBase").textContent = formatMoney(totalBase);
+          if ($("stripGross")) $("stripGross").textContent = formatMoney(totalGross);
+          if ($("stripDeduction")) $("stripDeduction").textContent = "-" + formatMoney(totalDed);
+          if ($("stripNet")) $("stripNet").textContent = formatMoney(totalNet);
+
+          renderClearArea("clearArea", state.confirmClearMain, "Main");
+          renderCalendar();
+          renderLedger();
+        } catch (e) {
+          showErrorBanner(e && e.message ? e.message : "渲染失敗");
+        }
+      }
+
+      function renderClearArea(containerId, confirming, suffix) {
+        var area = $(containerId);
+        if (!area) return;
+        if (confirming) {
+          area.innerHTML =
+            '<div class="inline-confirm">' +
+            '<span>確定清除全部？</span>' +
+            '<button id="btnClearConfirm' + suffix + '" type="button" class="btn btn-danger" style="min-height:34px;padding:0 9px;font-size:11.5px;">確認</button>' +
+            '<button id="btnClearCancel' + suffix + '" type="button" class="btn" style="min-height:34px;padding:0 9px;font-size:11.5px;">取消</button>' +
+            "</div>";
+        } else {
+          area.innerHTML =
+            '<button id="btnClearReq' + suffix + '" type="button" class="btn btn-danger" style="min-height:34px;padding:0 10px;font-size:12px;">清除全部資料</button>';
+        }
+      }
+
+      function renderCalendar() {
+        var grid = $("calendarGrid");
+        if (!grid) return;
+
+        var firstDay = new Date(state.viewYear, state.viewMonth, 1).getDay();
+        var daysInMonth = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
+        var now = new Date();
+        var todayKey = makeDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+        var dailyMealAmt = nonNegativeOr(state.settings.mealDaily, 80);
+
+        var html = [];
+        for (var i = 0; i < firstDay; i++) {
+          html.push('<div class="day-cell empty" aria-hidden="true"></div>');
+        }
+
+        for (var d = 1; d <= daysInMonth; d++) {
+          var key = makeDateKey(state.viewYear, state.viewMonth, d);
+          var dow = (firstDay + d - 1) % 7;
+          var det = autoDetectType(key);
+          var entry = state.entries[key];
+          var cycleTag = d <= 15 ? "20號" : "5號";
+
+          var cls = ["day-cell"];
+          if (key === todayKey) cls.push("today");
+          if (det.holidayName) cls.push("holiday");
+          else if (dow === 0) cls.push("sunday-off");
+          if (entry) cls.push("has-entry");
+          else if (isImplicitWeekdayMealDay(key, entry) && dailyMealAmt > 0) cls.push("weekday-meal-only");
+
+          var numCls = "day-num" + (dow === 0 ? " sun" : dow === 6 ? " sat" : "");
+          var holidayHtml = det.holidayName
+            ? '<div class="day-holiday">' + escapeHtml(det.holidayName) + "</div>"
+            : (dow === 0 ? '<div class="day-sub" style="color:rgba(248,113,113,0.82);">例假</div>' : "");
+
+          var entryHtml = '<div class="day-sub"><span></span></div>';
+          if (entry) {
+            var calc = calculateEntryBreakdown(entry, state.settings);
+            var mealBadge = calc.mealCount > 0 ? '<span class="meal-badge">餐×' + calc.mealCount + "</span>" : "";
+            entryHtml =
+              '<div><div class="day-pay tabular">' + formatMoney(calc.total) + mealBadge + '</div>' +
+              '<div class="day-sub tabular">' + calc.hours + "h · 餐" + formatMoney(calc.mealPay) + "</div></div>";
+          } else if (isImplicitWeekdayMealDay(key, entry) && dailyMealAmt > 0) {
+            entryHtml =
+              '<div><div class="day-meal-only tabular">餐 ' + formatMoney(dailyMealAmt) + '</div>' +
+              '<div class="day-sub">平日餐費</div></div>';
+          }
+
+          html.push(
+            '<button type="button" class="' + cls.join(" ") + '" data-date="' + key + '">' +
+            '<div class="day-top"><span class="' + numCls + '">' + d + '</span><span class="cycle-dot">' + cycleTag + "</span></div>" +
+            holidayHtml +
+            entryHtml +
+            "</button>"
+          );
+        }
+
+        grid.innerHTML = html.join("");
+      }
+
+      function renderLedger() {
+        var list = $("ledgerList");
+        if (!list) return;
+
+        document.querySelectorAll("#filterChips .chip").forEach(function (btn) {
+          btn.classList.toggle("active", btn.getAttribute("data-filter") === state.filter);
+        });
+
+        var summary = computeMonthSummary(state.viewYear, state.viewMonth);
+        var combined = summary.pay20.items.concat(summary.pay5.items).sort(function (a, b) {
+          return a.dateKey.localeCompare(b.dateKey);
+        });
+
+        if (state.filter !== "all") {
+          combined = combined.filter(function (it) { return it.cycle === state.filter; });
+        }
+
+        if (!combined.length) {
+          list.innerHTML = '<div class="empty-state">此月份或篩選條件尚無加班紀錄，點選日曆日期即可新增。</div>';
+          return;
+        }
+
+        list.innerHTML = combined.map(function (it) {
+          var cycleLabel = it.cycle === "pay20" ? "20號期" : "5號期";
+          var typeLabel = TYPE_LABELS[normalizeEntryType(it.entry.type)] || it.entry.type;
+          var mealTag = it.calc.mealCount > 0 ? '<span class="item-meal-tag">餐費 ' + formatMoney(it.calc.mealPay) + "</span>" : "";
+          var timeText = it.entry.departTime ? " · 下班 " + it.entry.departTime : "";
+          var noteText = it.entry.note ? " · " + it.entry.note : "";
+          return (
+            '<div class="ledger-item" data-date="' + it.dateKey + '">' +
+            '<div class="item-left">' +
+            '<div class="item-date tabular"><span>' + it.dateKey + '</span><span class="item-type">' + escapeHtml(typeLabel) + "</span>" + mealTag + "</div>" +
+            '<div class="item-note">' + cycleLabel + escapeHtml(timeText + noteText) + "</div>" +
+            "</div>" +
+            '<div class="item-right tabular">' +
+            '<div class="item-amount">' + formatMoney(it.calc.total) + "</div>" +
+            '<div class="item-hours">' + it.calc.hours + "h · 加班 " + formatMoney(it.calc.overtimePay) + "</div>" +
+            "</div>" +
+            "</div>"
+          );
+        }).join("");
+      }
+
+      function openEntryModal(dateKey) {
+        var det = autoDetectType(dateKey);
+        var existing = state.entries[dateKey];
+
+        state.editingDate = dateKey;
+        var defaultDailyMeal = det.type === "weekday" ? Boolean(state.settings.mealDefaultOnWeekday) : true;
+
+        state.draftEntry = existing ? {
+          type: normalizeEntryType(existing.type || det.type),
+          hours: Number(existing.hours) || 0,
+          customRate: positiveOr(existing.customRate, 1.5),
+          mealDaily: Boolean(existing.mealDaily),
+          meal20: Boolean(existing.meal20),
+          departTime: existing.departTime || "",
+          note: existing.note || ""
+        } : {
+          type: det.type,
+          hours: 0,
+          customRate: 1.5,
+          mealDaily: defaultDailyMeal,
+          meal20: false,
+          departTime: "",
+          note: ""
+        };
+
+        var cycleText = parseDateKey(dateKey).getDate() <= 15 ? "歸入當月 20 號領" : "歸入次月 5 號領";
+        if ($("entryTitle")) $("entryTitle").textContent = dateKey;
+        if ($("entrySub")) $("entrySub").textContent = det.label + " · " + cycleText + " · " + formatHourly(state.settings);
+        if ($("entryHours")) $("entryHours").value = state.draftEntry.hours;
+        if ($("entryCustomRate")) $("entryCustomRate").value = state.draftEntry.customRate;
+        if ($("entryMealDaily")) $("entryMealDaily").checked = state.draftEntry.mealDaily;
+        if ($("entryMeal20")) $("entryMeal20").checked = state.draftEntry.meal20;
+        if ($("entryDepartTime")) $("entryDepartTime").value = state.draftEntry.departTime;
+        if ($("entryNote")) $("entryNote").value = state.draftEntry.note;
+
+        syncEntryModalUI();
+        if ($("entryOverlay")) $("entryOverlay").classList.remove("hidden");
+      }
+
+      function syncEntryModalUI() {
+        var d = state.draftEntry;
+        if (!d) return;
+
+        document.querySelectorAll("#typeGrid .type-btn").forEach(function (btn) {
+          btn.classList.toggle("active", btn.getAttribute("data-type") === d.type);
+        });
+        if ($("customField")) $("customField").classList.toggle("hidden", d.type !== "custom");
+
+        var mealDailyAmt = nonNegativeOr(state.settings.mealDaily, 80);
+        var meal20Amt = nonNegativeOr(state.settings.mealNight20, 80);
+        if ($("mealDailyAmtLabel")) $("mealDailyAmtLabel").textContent = "+" + formatMoney(mealDailyAmt);
+        if ($("meal20AmtLabel")) $("meal20AmtLabel").textContent = "+" + formatMoney(meal20Amt);
+
+        var calc = calculateEntryBreakdown(d, state.settings);
+        if ($("mealSubtotalPreview")) $("mealSubtotalPreview").textContent = formatMoney(calc.mealPay);
+        if ($("previewTotalLabel")) {
+          $("previewTotalLabel").textContent = state.settings.includeBaseSalary
+            ? "當日試算（純加班費 + 餐費・本薪與勞健保於週期卡片另計）"
+            : "即時試算（純加班費 + 餐費・不含本薪）";
+        }
+        if ($("previewAmount")) $("previewAmount").textContent = formatMoney(calc.total);
+        if ($("previewOvertimeSub")) $("previewOvertimeSub").textContent = "純加班費：" + formatMoney(calc.overtimePay);
+        if ($("previewMealSub")) $("previewMealSub").textContent = "餐費補助：" + formatMoney(calc.mealPay);
+        if ($("previewBaseNote")) {
+          $("previewBaseNote").textContent = state.settings.includeBaseSalary ? "本薪：已於週期卡片加入" : "本薪：未計入總額";
+        }
+        if ($("previewLines")) {
+          $("previewLines").innerHTML = calc.lines.map(function (ln) {
+            return "<li>" + escapeHtml(ln) + "</li>";
+          }).join("");
+        }
+      }
+
+      function closeEntryModal() {
+        state.editingDate = null;
+        state.draftEntry = null;
+        if ($("entryOverlay")) $("entryOverlay").classList.add("hidden");
+      }
+
+      function readDraftSettingsFromInputs() {
+        var ds = state.draftSettings || state.settings;
+        var selectedSplit = $("setInsuranceSplit") ? $("setInsuranceSplit").value : ds.insuranceSplit;
+        return {
+          salaryBasis: ds.salaryBasis,
+          monthlySalary: positiveOr($("setMonthlySalary") ? $("setMonthlySalary").value : ds.monthlySalary, 36000),
+          monthlyDivisor: positiveOr($("setMonthlyDivisor") ? $("setMonthlyDivisor").value : ds.monthlyDivisor, 240),
+          dailyWage: positiveOr($("setDailyWage") ? $("setDailyWage").value : ds.dailyWage, 1800),
+          dailyHours: positiveOr($("setDailyHours") ? $("setDailyHours").value : ds.dailyHours, 8),
+          includeBaseSalary: $("setIncludeBaseSalary") ? Boolean($("setIncludeBaseSalary").checked) : ds.includeBaseSalary,
+          baseSalaryMode: $("setBaseSalaryMode") && $("setBaseSalaryMode").value === "workdays_prorated" ? "workdays_prorated" : "half_month",
+          insuranceEnabled: $("setInsuranceEnabled") ? Boolean($("setInsuranceEnabled").checked) : ds.insuranceEnabled,
+          insuredBracket: positiveOr($("setInsuredBracket") ? $("setInsuredBracket").value : ds.insuredBracket, 45800),
+          laborRate: nonNegativeOr($("setLaborRate") ? $("setLaborRate").value : ds.laborRate, 2.5),
+          laborManual: nonNegativeOr($("setLaborManual") ? $("setLaborManual").value : ds.laborManual, 0),
+          healthDependents: Math.max(0, Math.min(3, parseInt($("setHealthDependents") ? $("setHealthDependents").value : ds.healthDependents, 10) || 0)),
+          pensionRate: Math.max(0, Math.min(6, nonNegativeOr($("setPensionRate") ? $("setPensionRate").value : ds.pensionRate, 0))),
+          insuranceSplit: ["pay_5", "split_50_50", "pay_20"].indexOf(selectedSplit) >= 0 ? selectedSplit : "pay_5",
+          rounding: ["round", "floor", "ceil"].indexOf($("setRounding") ? $("setRounding").value : ds.rounding) >= 0 ? $("setRounding").value : "round",
+          mealDaily: nonNegativeOr($("setMealDaily") ? $("setMealDaily").value : ds.mealDaily, 80),
+          mealNight20: nonNegativeOr($("setMealNight20") ? $("setMealNight20").value : ds.mealNight20, 80),
+          mealDefaultOnWeekday: $("setMealDefaultOnWeekday") ? Boolean($("setMealDefaultOnWeekday").checked) : ds.mealDefaultOnWeekday,
+          mealAuto20FromTime: $("setMealAuto20FromTime") ? Boolean($("setMealAuto20FromTime").checked) : ds.mealAuto20FromTime
+        };
+      }
+
+      function openSettingsModal() {
+        state.draftSettings = cloneSettings(state.settings);
+        state.confirmClearSettings = false;
+
+        if ($("setMonthlySalary")) $("setMonthlySalary").value = state.draftSettings.monthlySalary;
+        if ($("setMonthlyDivisor")) $("setMonthlyDivisor").value = state.draftSettings.monthlyDivisor;
+        if ($("setDailyWage")) $("setDailyWage").value = state.draftSettings.dailyWage;
+        if ($("setDailyHours")) $("setDailyHours").value = state.draftSettings.dailyHours;
+        if ($("setIncludeBaseSalary")) $("setIncludeBaseSalary").checked = state.draftSettings.includeBaseSalary;
+        if ($("setBaseSalaryMode")) $("setBaseSalaryMode").value = state.draftSettings.baseSalaryMode;
+        if ($("setInsuranceEnabled")) $("setInsuranceEnabled").checked = state.draftSettings.insuranceEnabled;
+        if ($("setInsuredBracket")) $("setInsuredBracket").value = state.draftSettings.insuredBracket;
+        if ($("setHealthDependents")) $("setHealthDependents").value = String(state.draftSettings.healthDependents);
+        if ($("setLaborRate")) $("setLaborRate").value = state.draftSettings.laborRate;
+        if ($("setLaborManual")) $("setLaborManual").value = state.draftSettings.laborManual;
+        if ($("setPensionRate")) $("setPensionRate").value = state.draftSettings.pensionRate;
+        if ($("setInsuranceSplit")) $("setInsuranceSplit").value = state.draftSettings.insuranceSplit;
+        if ($("setRounding")) $("setRounding").value = state.draftSettings.rounding;
+        if ($("setMealDaily")) $("setMealDaily").value = state.draftSettings.mealDaily;
+        if ($("setMealNight20")) $("setMealNight20").value = state.draftSettings.mealNight20;
+        if ($("setMealDefaultOnWeekday")) $("setMealDefaultOnWeekday").checked = state.draftSettings.mealDefaultOnWeekday;
+        if ($("setMealAuto20FromTime")) $("setMealAuto20FromTime").checked = state.draftSettings.mealAuto20FromTime;
+
+        renderClearArea("settingsClearArea", false, "Settings");
+        syncSettingsModalUI();
+        if ($("settingsOverlay")) $("settingsOverlay").classList.remove("hidden");
+      }
+
+      function syncSettingsModalUI() {
+        var ds = readDraftSettingsFromInputs();
+        state.draftSettings = ds;
+        var isDaily = ds.salaryBasis === "daily";
+        document.querySelectorAll("[data-settings-basis]").forEach(function (btn) {
+          btn.classList.toggle("active", btn.getAttribute("data-settings-basis") === ds.salaryBasis);
+        });
+        if ($("monthlySettings")) $("monthlySettings").classList.toggle("hidden", isDaily);
+        if ($("dailySettings")) $("dailySettings").classList.toggle("hidden", !isDaily);
+        if ($("setHourlyPreview")) $("setHourlyPreview").textContent = formatHourly(ds);
+        if ($("setBaseStatusLabel")) $("setBaseStatusLabel").textContent = ds.includeBaseSalary ? "開" : "關";
+        if ($("setInsuranceStatusLabel")) $("setInsuranceStatusLabel").textContent = ds.insuranceEnabled ? "開" : "關";
+        var ins = computeMonthlyInsurance(ds);
+        if ($("setInsurancePreview")) {
+          $("setInsurancePreview").textContent = formatMoney(ins.total) + "/月（勞" + formatMoney(ins.labor) + " 健" + formatMoney(ins.health) + (ins.pension > 0 ? " 退" + formatMoney(ins.pension) : "") + "）";
+        }
+      }
+
+      function closeSettingsModal() {
+        state.draftSettings = null;
+        state.confirmClearSettings = false;
+        if ($("settingsOverlay")) $("settingsOverlay").classList.add("hidden");
+      }
+
+      function copySummaryText() {
+        var summary = computeMonthSummary(state.viewYear, state.viewMonth);
+        var items = state.filter === "pay20"
+          ? summary.pay20.items
+          : state.filter === "pay5"
+            ? summary.pay5.items
+            : summary.pay20.items.concat(summary.pay5.items);
+
+        var modeTag = state.settings.includeBaseSalary ? "含本薪對照" : "純加班費+餐費（不含本薪）";
+        var lines = [
+          state.viewYear + "年" + (state.viewMonth + 1) + "月 薪資摘要（" + modeTag + "，" + (state.settings.salaryBasis === "daily" ? "日薪" : "月薪") + " " + formatHourly(state.settings) + "，" + splitLabelText(state.settings.insuranceSplit) + "）",
+          "20號領(1–15日)：實領 " + formatMoney(summary.pay20.net) + "（應發 " + formatMoney(summary.pay20.gross) + " - 勞健保 " + formatMoney(summary.pay20.deduction) + "）",
+          "5號領(16–月底)：實領 " + formatMoney(summary.pay5.net) + "（應發 " + formatMoney(summary.pay5.gross) + " - 勞健保 " + formatMoney(summary.pay5.deduction) + "）"
+        ];
+        items.forEach(function (it) {
+          lines.push(
+            it.dateKey + " " +
+            (TYPE_LABELS[normalizeEntryType(it.entry.type)] || it.entry.type) + " " +
+            it.calc.hours + "h 加班 " + formatMoney(it.calc.overtimePay) +
+            " + 餐費 " + formatMoney(it.calc.mealPay) +
+            " = " + formatMoney(it.calc.total)
+          );
+        });
+
+        var copied = false;
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = lines.join("\n");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          copied = document.execCommand("copy");
+          document.body.removeChild(ta);
+        } catch (e) {
+          copied = false;
+        }
+        showToast(copied ? "已複製摘要" : "複製失敗，請手動選取");
+      }
+
+      function exportCsv() {
+        var daysInMonth = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
+        var dailyMealAmt = nonNegativeOr(state.settings.mealDaily, 80);
+        var includeBase = Boolean(state.settings.includeBaseSalary);
+        var rows = [[
+          "日期", "結算期", "模式", "扣款分配", "類型", "時數", "下班時間",
+          "純加班費(不含本薪)", "餐費補助", "本薪(納入總計)", "勞健保扣款", "應發/實領", "備註"
+        ]];
+
+        for (var d = 1; d <= daysInMonth; d++) {
+          var key = makeDateKey(state.viewYear, state.viewMonth, d);
+          var cycle = d <= 15 ? "pay20" : "pay5";
+          if (state.filter !== "all" && state.filter !== cycle) continue;
+          var entry = state.entries[key];
+          if (entry) {
+            var calc = calculateEntryBreakdown(entry, state.settings);
+            rows.push([
+              key,
+              cycle === "pay20" ? "20號期" : "5號期",
+              includeBase ? "含本薪對照" : "純加班費+餐費",
+              splitLabelText(state.settings.insuranceSplit),
+              TYPE_LABELS[normalizeEntryType(entry.type)] || entry.type,
+              calc.hours,
+              entry.departTime || "",
+              calc.overtimePay,
+              calc.mealPay,
+              0,
+              0,
+              calc.total,
+              '"' + String(entry.note || "").replace(/"/g, '""') + '"'
+            ]);
+          } else if (isImplicitWeekdayMealDay(key, entry) && dailyMealAmt > 0) {
+            rows.push([
+              key,
+              cycle === "pay20" ? "20號期" : "5號期",
+              includeBase ? "含本薪對照" : "純加班費+餐費",
+              splitLabelText(state.settings.insuranceSplit),
+              "平日(僅餐費)",
+              0,
+              "",
+              0,
+              dailyMealAmt,
+              0,
+              0,
+              dailyMealAmt,
+              "無加班紀錄之平日餐費"
+            ]);
+          }
+        }
+
+        var summary = computeMonthSummary(state.viewYear, state.viewMonth);
+        if (state.filter === "all" || state.filter === "pay20") {
+          rows.push([state.viewYear + "-" + pad2(state.viewMonth + 1) + "-15", "20號期", "週期彙總", splitLabelText(state.settings.insuranceSplit), "本薪與扣款", 0, "", 0, 0, summary.pay20.base, -summary.pay20.deduction, summary.pay20.net, "當期實領"]);
+        }
+        if (state.filter === "all" || state.filter === "pay5") {
+          rows.push([state.viewYear + "-" + pad2(state.viewMonth + 1) + "-" + pad2(daysInMonth), "5號期", "週期彙總", splitLabelText(state.settings.insuranceSplit), "本薪與扣款", 0, "", 0, 0, summary.pay5.base, -summary.pay5.deduction, summary.pay5.net, "當期實領"]);
+        }
+
+        if (rows.length <= 1) {
+          showToast("目前沒有可匯出的明細");
+          return;
+        }
+
+        var csv = "\uFEFF" + rows.map(function (r) { return r.join(","); }).join("\n");
+        try {
+          var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "overtime_v10_" + state.viewYear + "_" + pad2(state.viewMonth + 1) + ".csv";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast("已匯出 CSV");
+        } catch (e) {
+          showToast("匯出失敗");
+        }
+      }
+
+      function bindEvents() {
+        var btnDismiss = $("btnDismissError");
+        if (btnDismiss) {
+          btnDismiss.addEventListener("click", function () {
+            var b = $("errorBanner");
+            if (b) b.classList.add("hidden");
+          });
+        }
+
+        document.querySelectorAll("[data-basis]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            state.settings.salaryBasis = btn.getAttribute("data-basis") === "daily" ? "daily" : "monthly";
+            saveState();
+            render();
+            showToast("已切換為" + (state.settings.salaryBasis === "daily" ? "日薪制" : "月薪制"));
+          });
+        });
+
+        var btnBase = $("btnToggleBaseHeader");
+        if (btnBase) {
+          btnBase.addEventListener("click", function () {
+            state.settings.includeBaseSalary = !state.settings.includeBaseSalary;
+            saveState();
+            render();
+            showToast(state.settings.includeBaseSalary ? "已開啟：含本薪對照" : "已關閉：純加班費+餐費（不含本薪）");
+          });
+        }
+
+        var btnWkMeal = $("btnToggleWeekdayMeal");
+        if (btnWkMeal) {
+          btnWkMeal.addEventListener("click", function () {
+            state.settings.mealDefaultOnWeekday = !state.settings.mealDefaultOnWeekday;
+            saveState();
+            render();
+            showToast(state.settings.mealDefaultOnWeekday ? "已開啟：平日與加班皆計入餐費" : "已關閉：無加班平日不自動計入餐費");
+          });
+        }
+
+        var prevBtn = $("btnPrevMonth");
+        if (prevBtn) {
+          prevBtn.addEventListener("click", function () {
+            var d = new Date(state.viewYear, state.viewMonth - 1, 1);
+            state.viewYear = d.getFullYear();
+            state.viewMonth = d.getMonth();
+            state.confirmClearMain = false;
+            saveState();
+            render();
+          });
+        }
+
+        var nextBtn = $("btnNextMonth");
+        if (nextBtn) {
+          nextBtn.addEventListener("click", function () {
+            var d = new Date(state.viewYear, state.viewMonth + 1, 1);
+            state.viewYear = d.getFullYear();
+            state.viewMonth = d.getMonth();
+            state.confirmClearMain = false;
+            saveState();
+            render();
+          });
+        }
+
+        var todayBtn = $("btnToday");
+        if (todayBtn) {
+          todayBtn.addEventListener("click", function () {
+            var now = new Date();
+            state.viewYear = now.getFullYear();
+            state.viewMonth = now.getMonth();
+            state.confirmClearMain = false;
+            saveState();
+            render();
+          });
+        }
+
+        var clearArea = $("clearArea");
+        if (clearArea) {
+          clearArea.addEventListener("click", function (ev) {
+            var target = ev.target.closest("button");
+            if (!target) return;
+            if (target.id === "btnClearReqMain") {
+              state.confirmClearMain = true;
+              renderClearArea("clearArea", true, "Main");
+            } else if (target.id === "btnClearCancelMain") {
+              state.confirmClearMain = false;
+              renderClearArea("clearArea", false, "Main");
+            } else if (target.id === "btnClearConfirmMain") {
+              state.entries = {};
+              state.confirmClearMain = false;
+              saveState();
+              render();
+              showToast("已清除全部資料");
+            }
+          });
+        }
+
+        var calGrid = $("calendarGrid");
+        if (calGrid) {
+          calGrid.addEventListener("click", function (ev) {
+            var cell = ev.target.closest(".day-cell[data-date]");
+            if (!cell) return;
+            openEntryModal(cell.getAttribute("data-date"));
+          });
+        }
+
+        var ledgerList = $("ledgerList");
+        if (ledgerList) {
+          ledgerList.addEventListener("click", function (ev) {
+            var item = ev.target.closest(".ledger-item[data-date]");
+            if (!item) return;
+            openEntryModal(item.getAttribute("data-date"));
+          });
+        }
+
+        var filterChips = $("filterChips");
+        if (filterChips) {
+          filterChips.addEventListener("click", function (ev) {
+            var chip = ev.target.closest(".chip[data-filter]");
+            if (!chip) return;
+            state.filter = chip.getAttribute("data-filter") || "all";
+            renderLedger();
+          });
+        }
+
+        if ($("btnCopySummary")) $("btnCopySummary").addEventListener("click", copySummaryText);
+        if ($("btnExportCsv")) $("btnExportCsv").addEventListener("click", exportCsv);
+        if ($("btnResetSample")) {
+          $("btnResetSample").addEventListener("click", function () {
+            state.entries = createSampleEntries(state.viewYear, state.viewMonth);
+            state.confirmClearMain = false;
+            saveState();
+            render();
+            showToast("已重設本月範例資料");
+          });
+        }
+
+        var entryOverlay = $("entryOverlay");
+        if (entryOverlay) {
+          entryOverlay.addEventListener("click", function (ev) {
+            if (ev.target === entryOverlay) closeEntryModal();
+          });
+        }
+        if ($("btnCloseEntry")) $("btnCloseEntry").addEventListener("click", closeEntryModal);
+        if ($("btnCancelEntry")) $("btnCancelEntry").addEventListener("click", closeEntryModal);
+
+        var typeGrid = $("typeGrid");
+        if (typeGrid) {
+          typeGrid.addEventListener("click", function (ev) {
+            var btn = ev.target.closest(".type-btn[data-type]");
+            if (!btn || !state.draftEntry) return;
+            state.draftEntry.type = btn.getAttribute("data-type");
+            if (shouldAutoCheckMeal20(state.draftEntry.type, state.draftEntry.hours, state.draftEntry.departTime, state.settings)) {
+              state.draftEntry.meal20 = true;
+              if ($("entryMeal20")) $("entryMeal20").checked = true;
+            }
+            syncEntryModalUI();
+          });
+        }
+
+        var quickRow = $("quickHoursRow");
+        if (quickRow) {
+          quickRow.addEventListener("click", function (ev) {
+            var btn = ev.target.closest(".quick-btn[data-h]");
+            if (!btn || !state.draftEntry) return;
+            var h = parseFloat(btn.getAttribute("data-h")) || 0;
+            state.draftEntry.hours = h;
+            if ($("entryHours")) $("entryHours").value = h;
+            if (shouldAutoCheckMeal20(state.draftEntry.type, h, state.draftEntry.departTime, state.settings)) {
+              state.draftEntry.meal20 = true;
+              if ($("entryMeal20")) $("entryMeal20").checked = true;
+            }
+            syncEntryModalUI();
+          });
+        }
+
+        if ($("entryHours")) {
+          $("entryHours").addEventListener("input", function () {
+            if (!state.draftEntry) return;
+            var h = Math.max(0, parseFloat($("entryHours").value) || 0);
+            state.draftEntry.hours = h;
+            if (shouldAutoCheckMeal20(state.draftEntry.type, h, state.draftEntry.departTime, state.settings)) {
+              state.draftEntry.meal20 = true;
+              if ($("entryMeal20")) $("entryMeal20").checked = true;
+            }
+            syncEntryModalUI();
+          });
+        }
+
+        if ($("entryCustomRate")) {
+          $("entryCustomRate").addEventListener("input", function () {
+            if (!state.draftEntry) return;
+            state.draftEntry.customRate = positiveOr($("entryCustomRate").value, 1.5);
+            syncEntryModalUI();
+          });
+        }
+
+        if ($("entryMealDaily")) {
+          $("entryMealDaily").addEventListener("change", function () {
+            if (!state.draftEntry) return;
+            state.draftEntry.mealDaily = Boolean($("entryMealDaily").checked);
+            syncEntryModalUI();
+          });
+        }
+
+        if ($("entryMeal20")) {
+          $("entryMeal20").addEventListener("change", function () {
+            if (!state.draftEntry) return;
+            state.draftEntry.meal20 = Boolean($("entryMeal20").checked);
+            syncEntryModalUI();
+          });
+        }
+
+        if ($("entryDepartTime")) {
+          $("entryDepartTime").addEventListener("input", function () {
+            if (!state.draftEntry) return;
+            var val = $("entryDepartTime").value || "";
+            state.draftEntry.departTime = val;
+            if (state.settings.mealAuto20FromTime && isTimeAtOrAfter20(val)) {
+              state.draftEntry.meal20 = true;
+              if ($("entryMeal20")) $("entryMeal20").checked = true;
+            }
+            syncEntryModalUI();
+          });
+        }
+
+        if ($("entryNote")) {
+          $("entryNote").addEventListener("input", function () {
+            if (!state.draftEntry) return;
+            state.draftEntry.note = $("entryNote").value;
+          });
+        }
+
+        if ($("btnClearEntry")) {
+          $("btnClearEntry").addEventListener("click", function () {
+            if (!state.editingDate) return;
+            delete state.entries[state.editingDate];
+            saveState();
+            closeEntryModal();
+            render();
+            showToast("已刪除當日紀錄");
+          });
+        }
+
+        if ($("btnSaveEntry")) {
+          $("btnSaveEntry").addEventListener("click", function () {
+            if (!state.editingDate || !state.draftEntry) return;
+            state.entries[state.editingDate] = {
+              type: normalizeEntryType(state.draftEntry.type),
+              hours: Math.max(0, parseFloat($("entryHours").value) || 0),
+              customRate: positiveOr($("entryCustomRate").value, 1.5),
+              mealDaily: Boolean($("entryMealDaily") && $("entryMealDaily").checked),
+              meal20: Boolean($("entryMeal20") && $("entryMeal20").checked),
+              departTime: ($("entryDepartTime") && $("entryDepartTime").value) || "",
+              note: ($("entryNote").value || "").trim()
+            };
+            saveState();
+            closeEntryModal();
+            render();
+            showToast("已儲存 " + state.editingDate);
+          });
+        }
+
+        if ($("btnOpenSettings")) $("btnOpenSettings").addEventListener("click", openSettingsModal);
+        var settingsOverlay = $("settingsOverlay");
+        if (settingsOverlay) {
+          settingsOverlay.addEventListener("click", function (ev) {
+            if (ev.target === settingsOverlay) closeSettingsModal();
+          });
+        }
+        if ($("btnCloseSettings")) $("btnCloseSettings").addEventListener("click", closeSettingsModal);
+        if ($("btnCancelSettings")) $("btnCancelSettings").addEventListener("click", closeSettingsModal);
+
+        document.querySelectorAll("[data-settings-basis]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            if (!state.draftSettings) return;
+            state.draftSettings.salaryBasis = btn.getAttribute("data-settings-basis") === "daily" ? "daily" : "monthly";
+            syncSettingsModalUI();
+          });
+        });
+
+        [
+          "setMonthlySalary", "setMonthlyDivisor", "setDailyWage", "setDailyHours",
+          "setInsuredBracket", "setHealthDependents", "setLaborRate", "setLaborManual",
+          "setPensionRate", "setInsuranceSplit", "setIncludeBaseSalary", "setInsuranceEnabled"
+        ].forEach(function (id) {
+          var el = $(id);
+          if (!el) return;
+          el.addEventListener("input", syncSettingsModalUI);
+          el.addEventListener("change", syncSettingsModalUI);
+        });
+
+        if ($("btnSettingsResetSample")) {
+          $("btnSettingsResetSample").addEventListener("click", function () {
+            state.entries = createSampleEntries(state.viewYear, state.viewMonth);
+            state.confirmClearMain = false;
+            state.confirmClearSettings = false;
+            renderClearArea("settingsClearArea", false, "Settings");
+            saveState();
+            render();
+            showToast("已重設本月範例資料");
+          });
+        }
+
+        var settingsClearArea = $("settingsClearArea");
+        if (settingsClearArea) {
+          settingsClearArea.addEventListener("click", function (ev) {
+            var target = ev.target.closest("button");
+            if (!target) return;
+            if (target.id === "btnClearReqSettings") {
+              state.confirmClearSettings = true;
+              renderClearArea("settingsClearArea", true, "Settings");
+            } else if (target.id === "btnClearCancelSettings") {
+              state.confirmClearSettings = false;
+              renderClearArea("settingsClearArea", false, "Settings");
+            } else if (target.id === "btnClearConfirmSettings") {
+              state.entries = {};
+              state.confirmClearMain = false;
+              state.confirmClearSettings = false;
+              renderClearArea("settingsClearArea", false, "Settings");
+              saveState();
+              render();
+              showToast("已清除全部資料");
+            }
+          });
+        }
+
+        if ($("btnSaveSettings")) {
+          $("btnSaveSettings").addEventListener("click", function () {
+            state.settings = readDraftSettingsFromInputs();
+            saveState();
+            closeSettingsModal();
+            render();
+            showToast("設定已儲存並重新試算");
+          });
+        }
+      }
+
+      loadState();
+      bindEvents();
+      render();
+    })();
+  </script>
+</body>
+</html>
